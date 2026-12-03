@@ -1,0 +1,38 @@
+name: audio-ml
+
+on:
+  push:
+    branches: [main]
+    paths: ['services/audio-ml/**', '.github/workflows/audio-ml.yml']
+  pull_request:
+    paths: ['services/audio-ml/**', '.github/workflows/audio-ml.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/audio-ml
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -e '.[dev]'
+      # Fake model backends: API contract, consent logic, payload, audio I/O, log hygiene.
+      - run: python -m pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v7
+      # Builds the deployable image (models baked in) and runs the suite, including
+      # the real-weight watermark and speaker tests, inside it.
+      - run: docker build --target test -t withyou-audio-ml:test services/audio-ml
+      - run: docker run --rm --network none withyou-audio-ml:test
+      - run: docker build -t withyou-audio-ml:${{ github.sha }} services/audio-ml

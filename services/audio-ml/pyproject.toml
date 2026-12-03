@@ -1,0 +1,33 @@
+[project]
+name = "withyou-audio-ml"
+version = "1.0.0"
+description = "WithYou inference service: ASR, speaker verification, consent verification, AudioSeal watermarking."
+requires-python = ">=3.12,<3.14"
+# Exact pins: model behaviour (and therefore calibrated thresholds) depends on them.
+dependencies = [
+  "fastapi==0.165.1",
+  "uvicorn[standard]==0.55.0",
+  "python-multipart==0.0.34",
+  "pydantic==2.14.4",
+  "numpy==2.5.5",
+  "soundfile==0.14.0",
+  "torch==2.11.0",
+  "torchaudio==2.11.0",
+  "speechbrain==1.1.2",
+  "faster-whisper==1.2.1",
+  "audioseal==0.2.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "httpx==0.29.0"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["models: loads the real model weights (slow; run in the Docker image or with AUDIO_ML_REAL_MODELS=1)"]

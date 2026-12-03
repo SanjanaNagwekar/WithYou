@@ -63,3 +63,10 @@ __pycache__/
 
 # Local agent/tool logs (may contain account identifiers).
 error.log
+
+# audio-ml local environment and model weights.
+/services/audio-ml/.venv/
+/services/audio-ml/.models/
+/services/audio-ml/.pytest_cache/
+/evals/**/.cache/
+*.egg-info/
