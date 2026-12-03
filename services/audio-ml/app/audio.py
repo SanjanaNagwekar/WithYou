@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import subprocess
+import tempfile
 
 import numpy as np
 import soundfile
@@ -32,28 +33,33 @@ def decode(data: bytes, sample_rate: int | None = ANALYSIS_SAMPLE_RATE) -> tuple
     if len(data) > MAX_INPUT_BYTES:
         raise AudioError("audio_too_large")
 
-    rate = sample_rate or _probe_rate(data)
-    try:
-        result = subprocess.run(
-            [
-                "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
-                "-i", "pipe:0", "-t", str(MAX_SECONDS),
-                "-ac", "1", "-ar", str(rate), "-f", "f32le", "pipe:1",
-            ],
-            input=data,
-            capture_output=True,
-            check=True,
-            timeout=60,
-        )
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
-        raise AudioError("undecodable_audio") from error
+    # MP4/M4A (e.g. phone recordings) often store their index at the end of the file, which
+    # FFmpeg cannot seek to on a pipe, so decode from a request-scoped temporary file
+    # (in-memory /tmp on Cloud Run) that is deleted as soon as decoding finishes.
+    with tempfile.NamedTemporaryFile(prefix="withyou-", suffix=".audio") as handle:
+        handle.write(data)
+        handle.flush()
+        rate = sample_rate or _probe_rate(data, handle.name)
+        try:
+            result = subprocess.run(
+                [
+                    "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
+                    "-i", handle.name, "-t", str(MAX_SECONDS),
+                    "-ac", "1", "-ar", str(rate), "-f", "f32le", "pipe:1",
+                ],
+                capture_output=True,
+                check=True,
+                timeout=60,
+            )
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            raise AudioError("undecodable_audio") from error
     samples = np.frombuffer(result.stdout, dtype=np.float32).copy()
     if samples.size == 0:
         raise AudioError("empty_audio")
     return samples, rate
 
 
-def _probe_rate(data: bytes) -> int:
+def _probe_rate(data: bytes, path: str) -> int:
     try:
         info = soundfile.info(io.BytesIO(data))
         return int(info.samplerate)
@@ -63,9 +69,8 @@ def _probe_rate(data: bytes) -> int:
         result = subprocess.run(
             [
                 "ffprobe", "-v", "error", "-select_streams", "a:0",
-                "-show_entries", "stream=sample_rate", "-of", "csv=p=0", "pipe:0",
+                "-show_entries", "stream=sample_rate", "-of", "csv=p=0", path,
             ],
-            input=data,
             capture_output=True,
             check=True,
             timeout=30,

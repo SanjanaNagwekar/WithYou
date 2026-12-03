@@ -32,3 +32,17 @@ def test_encode_wav_round_trips():
 
 def test_resample_changes_length_proportionally():
     assert resample(np.zeros(22050, dtype=np.float32), 22050, 16000).size == 16000
+
+
+def test_decodes_m4a_with_index_at_the_end(tmp_path):
+    """Regression: phone recordings (MP4 'moov' atom last) cannot be decoded from a pipe."""
+    import subprocess
+
+    source = tmp_path / "tone.wav"
+    target = tmp_path / "tone.m4a"
+    source.write_bytes(tone_wav(seconds=2.0, rate=44100))
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(source), "-c:a", "aac", str(target)], check=True)
+    samples, rate = decode(target.read_bytes())
+    assert rate == 16000 and abs(duration_seconds(samples, rate) - 2.0) < 0.1
+    _, source_rate = decode(target.read_bytes(), sample_rate=None)
+    assert source_rate == 44100
