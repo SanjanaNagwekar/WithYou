@@ -95,16 +95,11 @@ Prerequisites: an even-numbered Node.js release supported by the toolchain (22.1
 npm ci
 cp .env.example .env
 npm run build
-npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_new_makkari.sql
-npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_bizarre_cardiac.sql
-npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0002_dark_thunderball.sql
-npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0003_auth_rate_limits.sql
-npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0004_low_molly_hayes.sql
-npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0005_public_pilot_limits.sql
-npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0006_benchmark_foundation.sql
-npx wrangler d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0007_pairwise_review.sql
+npm run db:migrate:local
 npm run dev
 ```
+
+`db:migrate:local` applies each `drizzle/*.sql` file once and records what it applied in `.wrangler/state/withyou-migrations.json`; re-run it after pulling new migrations. A local state that was migrated by hand before this script existed can skip the old files with `npm run db:migrate:local -- --from 0008`.
 
 ## Production deployment
 

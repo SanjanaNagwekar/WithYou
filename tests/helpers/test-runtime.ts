@@ -1,17 +1,16 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Miniflare } from 'miniflare';
 
-const migrations = [
-  '../../drizzle/0000_new_makkari.sql',
-  '../../drizzle/0001_bizarre_cardiac.sql',
-  '../../drizzle/0002_dark_thunderball.sql',
-  '../../drizzle/0003_auth_rate_limits.sql',
-  '../../drizzle/0004_low_molly_hayes.sql',
-  '../../drizzle/0005_public_pilot_limits.sql',
-  '../../drizzle/0006_benchmark_foundation.sql',
-  '../../drizzle/0007_pairwise_review.sql',
-];
+const migrationsDirectory = fileURLToPath(new URL('../../drizzle/', import.meta.url));
+
+/** Every checked-in migration in apply order, so new migrations need no test edits. */
+async function migrationFiles(): Promise<string[]> {
+  return (await readdir(migrationsDirectory))
+    .filter((name) => /^\d{4}_.+\.sql$/.test(name))
+    .sort()
+    .map((name) => `${migrationsDirectory}${name}`);
+}
 
 export async function createTestRuntime() {
   const runtime = new Miniflare({
@@ -23,8 +22,8 @@ export async function createTestRuntime() {
   const db = await runtime.getD1Database('DB');
   const bucket = await runtime.getR2Bucket('BUCKET');
 
-  for (const migration of migrations) {
-    const sql = await readFile(fileURLToPath(new URL(migration, import.meta.url)), 'utf8');
+  for (const migration of await migrationFiles()) {
+    const sql = await readFile(migration, 'utf8');
     for (const statement of sql.split('--> statement-breakpoint').map((part) => part.trim())) {
       if (statement) await db.prepare(statement).run();
     }
