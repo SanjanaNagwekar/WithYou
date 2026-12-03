@@ -1,0 +1,47 @@
+{
+  "dataset": "LibriSpeech test-clean (CC BY 4.0), Hugging Face parquet export",
+  "speakers": 40,
+  "reference_seconds_target": 20.0,
+  "trials": 400,
+  "genuine_pairs": 400,
+  "impostor_pairs": 15600,
+  "speaker_model": "speechbrain-ecapa-voxceleb@0f99f2d0ebe8",
+  "asr_model": "faster-whisper/small-int8",
+  "speaker": {
+    "eer": 0.0045,
+    "eer_threshold": 0.3843,
+    "target_far": 0.001,
+    "operating_threshold": 0.446,
+    "far_at_operating": 0.0009,
+    "frr_at_operating": 0.0125,
+    "hardest_impostor_accept_rate": 0.0325,
+    "genuine_median": 0.8146,
+    "impostor_median": 0.0851,
+    "impostor_p999": 0.4442,
+    "far_at_0.30": 0.02526,
+    "frr_at_0.30": 0.0
+  },
+  "words": {
+    "threshold": 0.8,
+    "genuine_reject_rate": 0.035,
+    "replay_accept_rate": 0.0,
+    "eer": 0.0,
+    "genuine_median": 1.0,
+    "replay_max": 0.1892,
+    "statement_without_random_words_score": 0.75
+  },
+  "combined_genuine_reject_rate": 0.0475,
+  "asr_seconds_per_trial_median": 1.237,
+  "private_benchmark_speakers": {
+    "available": true,
+    "speakers": 4,
+    "genuine_pairs": 4,
+    "impostor_pairs": 12,
+    "genuine_accepted": 4,
+    "impostor_accepted": 0,
+    "genuine_min": 0.891,
+    "impostor_max": 0.272
+  },
+  "machine": "arm64 Darwin (local CPU, not Cloud Run)",
+  "runtime_seconds": 621.5
+}

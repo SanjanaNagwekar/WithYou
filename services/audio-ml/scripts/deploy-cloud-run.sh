@@ -27,7 +27,7 @@ gcloud run deploy "$SERVICE" \
   --cpu 2 --memory 4Gi --cpu-boost \
   --concurrency 2 --min-instances 0 --max-instances 3 \
   --timeout 120 \
-  --set-env-vars "CONSENT_TRANSCRIPT_THRESHOLD=${CONSENT_TRANSCRIPT_THRESHOLD:-0.80},CONSENT_SPEAKER_THRESHOLD=${CONSENT_SPEAKER_THRESHOLD:-0.30}"
+  --set-env-vars "CONSENT_TRANSCRIPT_THRESHOLD=${CONSENT_TRANSCRIPT_THRESHOLD:-0.80},CONSENT_SPEAKER_THRESHOLD=${CONSENT_SPEAKER_THRESHOLD:-0.446}"
 
 gcloud run services add-iam-policy-binding "$SERVICE" \
   --project "$PROJECT_ID" --region "$REGION" \
