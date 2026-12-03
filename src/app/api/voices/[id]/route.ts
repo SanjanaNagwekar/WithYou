@@ -4,6 +4,7 @@ import { getVoiceProvider } from '@/lib/providers';
 type VoiceRow = {
   id: string;
   voice_id: string | null;
+  consent_evidence_key: string | null;
 };
 
 export async function DELETE(
@@ -14,7 +15,7 @@ export async function DELETE(
     const { db, owner, bucket } = await context(request, true);
     const { id } = await params;
     const voice = await db
-      .prepare('SELECT id,voice_id FROM voices WHERE id=? AND owner=?')
+      .prepare('SELECT id,voice_id,consent_evidence_key FROM voices WHERE id=? AND owner=?')
       .bind(id, owner)
       .first<VoiceRow>();
     if (!voice) throw new AppError('Voice not found.', 404);
@@ -37,6 +38,8 @@ export async function DELETE(
       if (voice.voice_id) await provider.deleteVoice(voice.voice_id);
     }
     const keys = objects.results.map((recording) => recording.object_key);
+    // Private consent evidence (ADR 0003) goes with the voice.
+    if (voice.consent_evidence_key) keys.push(voice.consent_evidence_key);
     for (let index = 0; index < keys.length; index += 1000) {
       await bucket.delete(keys.slice(index, index + 1000));
     }
@@ -81,6 +84,9 @@ export async function DELETE(
         .bind(id, owner),
       db.prepare('DELETE FROM generation_runs WHERE voice_id=? AND owner=?').bind(id, owner),
       db.prepare('DELETE FROM generation_events WHERE voice_id=? AND owner=?').bind(id, owner),
+      db.prepare('DELETE FROM consent_challenges WHERE voice_id=? AND owner=?').bind(id, owner),
+      db.prepare('DELETE FROM consent_attempts WHERE voice_id=? AND owner=?').bind(id, owner),
+      db.prepare('DELETE FROM safety_events WHERE voice_id=? AND owner=?').bind(id, owner),
       db.prepare('DELETE FROM voice_variants WHERE voice_id=? AND owner=?').bind(id, owner),
       db.prepare('DELETE FROM recordings WHERE voice_id=? AND owner=?').bind(id, owner),
       db.prepare('DELETE FROM voices WHERE id=? AND owner=?').bind(id, owner),

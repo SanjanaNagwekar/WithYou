@@ -2,6 +2,7 @@ import { AppError, context, failure } from '@/lib/server';
 import { assertRequestSize, isValidAudioFile, validatedAudioMime } from '@/lib/validation';
 import { getVoiceProvider } from '@/lib/providers';
 import { enforceUploadLimit } from '@/lib/request-limits';
+import { DOWNGRADE_CONSENT_SQL } from '@/lib/consent';
 
 export async function POST(
   request: Request,
@@ -13,9 +14,9 @@ export async function POST(
 
     const { id } = await params;
     const voice = await db
-      .prepare('SELECT id,voice_id FROM voices WHERE id=? AND owner=?')
+      .prepare('SELECT id,voice_id,consent_evidence_key FROM voices WHERE id=? AND owner=?')
       .bind(id, owner)
-      .first<{ id: string; voice_id: string | null }>();
+      .first<{ id: string; voice_id: string | null; consent_evidence_key: string | null }>();
     if (!voice) throw new AppError('Voice not found.', 404);
     await enforceUploadLimit(request, db, owner);
 
@@ -50,7 +51,10 @@ export async function POST(
         if (voice.voice_id) await provider.deleteVoice(voice.voice_id);
       }
       await db.batch([
-        db.prepare('UPDATE voices SET voice_id=NULL WHERE id=? AND owner=?').bind(id, owner),
+        // A new sample was never checked against the consent phrase: back to attested (ADR 0003).
+        db
+          .prepare(`UPDATE voices SET voice_id=NULL,clone_recording_id=NULL,${DOWNGRADE_CONSENT_SQL} WHERE id=? AND owner=?`)
+          .bind(id, owner),
         db.prepare('DELETE FROM voice_variants WHERE voice_id=? AND owner=?').bind(id, owner),
         db.prepare('INSERT INTO recordings(id,owner,voice_id,name,kind,object_key,mime,transcript,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
           .bind(recordingId, owner, id, audio.name.slice(0, 150), 'original', objectKey, mime, '', now),
@@ -60,6 +64,7 @@ export async function POST(
       throw error;
     }
 
+    if (voice.consent_evidence_key) await bucket.delete(voice.consent_evidence_key).catch(() => {});
     return Response.json({ id: recordingId }, { status: 201 });
   } catch (error) {
     return failure(error);
