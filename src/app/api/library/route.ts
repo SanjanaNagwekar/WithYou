@@ -1,6 +1,7 @@
 import { AppError, context, failure } from '@/lib/server';
 import { isVoiceProviderConfigured, voiceProviderMode } from '@/lib/providers';
 import { isTranslationProviderConfigured } from '@/lib/providers/translation';
+import { isAudioMlConfigured } from '@/lib/providers/audio-ml';
 import { assertRequestSize, isValidAudioFile, validatedAudioMime } from '@/lib/validation';
 import { enforceUploadLimit } from '@/lib/request-limits';
 
@@ -8,8 +9,8 @@ export async function GET(request: Request) {
   try {
     const { db, owner } = await context(request);
     const [voices, recordings] = await Promise.all([
-      db.prepare('SELECT id,name,relationship,voice_id,localization_gender FROM voices WHERE owner=? ORDER BY created_at DESC').bind(owner).all(),
-      db.prepare('SELECT id,name,kind,transcript,source_transcript,source_language,target_language,translation_edited,voice_id,mood,pace,volume,updated_at,created_at FROM recordings WHERE owner=? ORDER BY created_at DESC').bind(owner).all(),
+      db.prepare('SELECT id,name,relationship,voice_id,localization_gender,consent_tier,consent_verified_at FROM voices WHERE owner=? ORDER BY created_at DESC').bind(owner).all(),
+      db.prepare('SELECT id,name,kind,transcript,source_transcript,source_language,target_language,translation_edited,voice_id,mood,pace,volume,updated_at,created_at,(watermark_payload IS NOT NULL) AS watermarked FROM recordings WHERE owner=? ORDER BY created_at DESC').bind(owner).all(),
     ]);
     return Response.json(
       {
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
         configured: isVoiceProviderConfigured(),
         translationConfigured: isTranslationProviderConfigured(),
         providerMode: voiceProviderMode(),
+        consentVerificationConfigured: isAudioMlConfigured(),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

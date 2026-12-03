@@ -20,7 +20,12 @@ export async function deleteOwnedUserData(userId: string): Promise<void> {
   const objects = await env.DB.prepare('SELECT object_key AS objectKey FROM recordings WHERE owner = ?')
     .bind(userId)
     .all<{ objectKey: string }>();
-  const keys = objects.results.map((row) => row.objectKey);
+  const evidence = await env.DB.prepare(
+    'SELECT consent_evidence_key AS objectKey FROM voices WHERE owner = ? AND consent_evidence_key IS NOT NULL',
+  )
+    .bind(userId)
+    .all<{ objectKey: string }>();
+  const keys = [...objects.results, ...evidence.results].map((row) => row.objectKey);
   for (let index = 0; index < keys.length; index += 1000) {
     await env.BUCKET.delete(keys.slice(index, index + 1000));
   }
@@ -44,6 +49,9 @@ export async function deleteOwnedUserData(userId: string): Promise<void> {
     env.DB.prepare('DELETE FROM benchmark_runs WHERE owner = ?').bind(userId),
     env.DB.prepare('DELETE FROM generation_runs WHERE owner = ?').bind(userId),
     env.DB.prepare('DELETE FROM generation_events WHERE owner = ?').bind(userId),
+    env.DB.prepare('DELETE FROM consent_challenges WHERE owner = ?').bind(userId),
+    env.DB.prepare('DELETE FROM consent_attempts WHERE owner = ?').bind(userId),
+    env.DB.prepare('DELETE FROM safety_events WHERE owner = ?').bind(userId),
     env.DB.prepare('DELETE FROM recordings WHERE owner = ?').bind(userId),
     env.DB.prepare('DELETE FROM voices WHERE owner = ?').bind(userId),
   ]);

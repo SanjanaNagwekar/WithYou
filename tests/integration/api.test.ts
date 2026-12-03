@@ -40,6 +40,9 @@ describe('recording API lifecycle', () => {
       WITHYOU_ALLOW_MOCK_PROVIDER: 'true',
       WITHYOU_TRANSLATION_PROVIDER: 'mock',
       WITHYOU_ALLOW_MOCK_TRANSLATION: 'true',
+      WITHYOU_AUDIO_ML_PROVIDER: 'mock',
+      WITHYOU_ALLOW_MOCK_AUDIO_ML: 'true',
+      WITHYOU_SAFETY_CLASSIFIER: 'keyword',
     });
     state.user = {
       userId: 'user-a',

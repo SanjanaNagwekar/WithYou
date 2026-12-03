@@ -31,6 +31,7 @@
     "db:migrate:local": "node scripts/migrate-local.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@base-ui/react": "^1.7.0",
     "@hookform/resolvers": "^5.7.1",
     "@shadcn/react": "^0.3.0",
@@ -74,8 +75,8 @@
     "miniflare": "^4.20260730.0",
     "react-server-dom-webpack": "^19.3.0",
     "tailwindcss": "4.2.1",
-    "tw-animate-css": "^1.4.0",
     "tsx": "^4.21.0",
+    "tw-animate-css": "^1.4.0",
     "typescript": "5.9.3",
     "vinext": "^1.0.0-beta.9",
     "vite": "^8.3.5",

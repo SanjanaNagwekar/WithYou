@@ -1,7 +1,7 @@
 import { AppError } from '@/lib/errors';
 
 export type GenerationOperation = 'create' | 'update' | 'benchmark';
-export type GenerationStage = 'translation' | 'clone' | 'localization' | 'synthesis';
+export type GenerationStage = 'translation' | 'clone' | 'localization' | 'synthesis' | 'watermark';
 
 type GenerationRunInput = {
   owner: string;
@@ -74,7 +74,7 @@ export class GenerationRunTracker {
         `UPDATE generation_runs SET
           recording_id=?,reference_bytes=?,translation_provider=?,
           translation_latency_ms=?,clone_latency_ms=?,localization_latency_ms=?,
-          synthesis_latency_ms=?,total_latency_ms=?,output_bytes=?,status='succeeded',
+          synthesis_latency_ms=?,watermark_latency_ms=?,total_latency_ms=?,output_bytes=?,status='succeeded',
           completed_at=? WHERE id=?`,
       )
       .bind(
@@ -85,6 +85,7 @@ export class GenerationRunTracker {
         this.timing('clone'),
         this.timing('localization'),
         this.timing('synthesis'),
+        this.timing('watermark'),
         this.elapsed(),
         result.outputBytes,
         completedAt,
@@ -97,7 +98,7 @@ export class GenerationRunTracker {
       .prepare(
         `UPDATE generation_runs SET
           reference_bytes=?,translation_latency_ms=?,clone_latency_ms=?,
-          localization_latency_ms=?,synthesis_latency_ms=?,total_latency_ms=?,
+          localization_latency_ms=?,synthesis_latency_ms=?,watermark_latency_ms=?,total_latency_ms=?,
           status='failed',error_category=?,completed_at=? WHERE id=? AND status='started'`,
       )
       .bind(
@@ -106,6 +107,7 @@ export class GenerationRunTracker {
         this.timing('clone'),
         this.timing('localization'),
         this.timing('synthesis'),
+        this.timing('watermark'),
         this.elapsed(),
         categorizeGenerationError(error),
         new Date().toISOString(),

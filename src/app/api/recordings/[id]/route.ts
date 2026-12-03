@@ -8,10 +8,14 @@ import { GenerationRunTracker } from '@/lib/generation-runs';
 import { isKeepsakeLanguage, keepsakeLocalizationAccent } from '@/lib/languages';
 import {
   acquireGenerationLock,
+  enforceAttestedVoiceLimit,
   enforceGenerationLimit,
   parseDelivery,
   synthesizeKeepsake,
 } from '@/lib/voice-generation';
+import { isAudioMlConfigured } from '@/lib/providers/audio-ml';
+import { watermarkKeepsake } from '@/lib/provenance';
+import { DOWNGRADE_CONSENT_SQL } from '@/lib/consent';
 
 type RecordingRow = {
   id: string;
@@ -22,13 +26,17 @@ type RecordingRow = {
   provider_voice_id: string | null;
   target_language: string;
   voice_name: string;
+  consent_tier: string;
+  consent_reference_recording_id: string | null;
+  consent_evidence_key: string | null;
 };
 
 async function findRecording(db: D1Database, owner: string, id: string) {
   return db
     .prepare(
       `SELECT r.id,r.voice_id,r.kind,r.object_key,r.transcript,r.target_language,
-              v.voice_id AS provider_voice_id,v.name AS voice_name
+              v.voice_id AS provider_voice_id,v.name AS voice_name,v.consent_tier,
+              v.consent_reference_recording_id,v.consent_evidence_key
        FROM recordings r
        JOIN voices v ON v.id=r.voice_id AND v.owner=r.owner
        WHERE r.id=? AND r.owner=?`,
@@ -47,8 +55,23 @@ export async function DELETE(
     const recording = await findRecording(db, owner, id);
     if (!recording) throw new AppError('Recording not found.', 404);
 
+    const removesConsentReference = recording.consent_reference_recording_id === id;
     await bucket.delete(recording.object_key);
+    if (removesConsentReference && recording.consent_evidence_key) {
+      await bucket.delete(recording.consent_evidence_key);
+    }
     await db.batch([
+      // Verified consent was checked against this exact recording; without it the voice is attested again.
+      ...(removesConsentReference
+        ? [
+            db
+              .prepare(`UPDATE voices SET ${DOWNGRADE_CONSENT_SQL} WHERE id=? AND owner=?`)
+              .bind(recording.voice_id, owner),
+            db
+              .prepare('DELETE FROM consent_attempts WHERE reference_recording_id=? AND owner=?')
+              .bind(id, owner),
+          ]
+        : []),
       db
         .prepare(
           'DELETE FROM benchmark_ratings WHERE benchmark_output_id IN (SELECT id FROM benchmark_outputs WHERE recording_id=? OR benchmark_case_id IN (SELECT id FROM benchmark_cases WHERE source_recording_id=?))',
@@ -86,6 +109,9 @@ export async function PATCH(
     if (!isVoiceProviderConfigured()) {
       throw new AppError('Voice generation is not available yet.', 503);
     }
+    if (!isAudioMlConfigured()) {
+      throw new AppError('Voice generation is paused until synthetic-audio marking is available.', 503);
+    }
 
     const { id } = await params;
     const recording = await findRecording(db, owner, id);
@@ -116,6 +142,7 @@ export async function PATCH(
         .bind(recording.voice_id)
         .run();
     await enforceGenerationLimit(db, owner);
+    await enforceAttestedVoiceLimit(db, owner, { id: recording.voice_id, consent_tier: recording.consent_tier });
 
     const provider = getVoiceProvider();
     run = await GenerationRunTracker.start(db, {
@@ -167,7 +194,7 @@ export async function PATCH(
       }
     }
 
-    const audioBytes = await run.measure('synthesis', () =>
+    const synthesized = await run.measure('synthesis', () =>
       synthesizeKeepsake(
         recording.transcript,
         synthesisVoiceId,
@@ -175,6 +202,9 @@ export async function PATCH(
         targetLanguage,
       ),
     );
+    // Regeneration produces new audio, so it gets a fresh watermark and payload.
+    const watermark = await run.measure('watermark', () => watermarkKeepsake(synthesized));
+    const audioBytes = watermark.audio;
     const newKey = `${owner}/${crypto.randomUUID()}`;
     const now = new Date().toISOString();
     await bucket.put(newKey, audioBytes, { httpMetadata: { contentType: 'audio/wav' } });
@@ -183,7 +213,7 @@ export async function PATCH(
       await db.batch([
         db
           .prepare(
-            'UPDATE recordings SET object_key=?,mime=?,mood=?,pace=?,volume=?,updated_at=? WHERE id=? AND owner=?',
+            'UPDATE recordings SET object_key=?,mime=?,mood=?,pace=?,volume=?,watermark_payload=?,watermark_model=?,watermark_detection_score=?,updated_at=? WHERE id=? AND owner=?',
           )
           .bind(
             newKey,
@@ -191,6 +221,9 @@ export async function PATCH(
             delivery.mood,
             delivery.pace,
             delivery.volume,
+            watermark.payload,
+            watermark.model,
+            watermark.detectionScore,
             now,
             id,
             owner,
@@ -212,7 +245,7 @@ export async function PATCH(
     }
 
     await bucket.delete(recording.object_key).catch(() => {});
-    return Response.json({ id, updatedAt: now });
+    return Response.json({ id, updatedAt: now, watermarked: true });
   } catch (error) {
     if (run) await run.fail(error).catch(() => {});
     return failure(error);
