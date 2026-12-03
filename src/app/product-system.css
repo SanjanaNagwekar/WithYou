@@ -500,3 +500,25 @@ body {
   .account-card,
   .research-method li { transition: none; }
 }
+
+/* Phase 1: consent tiers, safety warnings, provenance checker. */
+.consent-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.consent-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #e6efe0; color: #3f5a3c; font-size: 11px; font-weight: 600; }
+.consent-badge.muted { background: #f0ece4; color: #77695c; font-weight: 500; }
+.consent-status .text-button { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.consent-phrase { margin: 0; padding: 18px 20px; border-left: 3px solid #657d58; background: #fff; border-radius: 8px; font: 20px/1.5 Georgia, serif; color: #3a463a; }
+.consent-phrase small { display: block; margin-top: 8px; font: 11px Arial, Helvetica, sans-serif; color: #7d8676; }
+.consent-actions { display: flex; justify-content: space-between; gap: 10px; }
+.consent-actions .secondary { width: auto; }
+.consent-dialog .form-error ul { margin: 6px 0; padding-left: 18px; }
+.safety-warning { display: flex; gap: 12px; margin-top: 14px; padding: 14px 16px; border: 1px solid #e7cfa6; border-radius: 9px; background: #fbf3e4; color: #6a4d27; }
+.safety-warning p { margin: 0 0 10px; color: #6a4d27; font-size: 13px; }
+.safety-warning-actions { display: flex; gap: 8px; }
+.safety-warning-actions .secondary { width: auto; }
+.provenance-checker { display: grid; gap: 14px; margin: 30px 0 10px; padding: 22px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.provenance-file { display: grid; gap: 8px; font-size: 12px; letter-spacing: 0; color: #5d6659; }
+.provenance-checker .primary { justify-self: start; }
+.provenance-result { display: flex; gap: 12px; padding: 14px 16px; border-radius: 9px; }
+.provenance-result p { margin: 6px 0 0; font-size: 12px; }
+.provenance-result.is-marked { background: #e6efe0; color: #3f5a3c; }
+.provenance-result.is-clear { background: #f3efe8; color: #5e5449; }

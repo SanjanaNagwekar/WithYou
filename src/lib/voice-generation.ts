@@ -48,3 +48,59 @@ export async function enforceGenerationLimit(db: D1Database, owner: string) {
     );
   }
 }
+
+/** Attested-consent voices get a per-voice daily cap on top of the owner cap (ADR 0003). */
+export async function enforceAttestedVoiceLimit(
+  db: D1Database,
+  owner: string,
+  voice: { id: string; consent_tier: string },
+) {
+  if (voice.consent_tier === 'verified') return;
+  const limit = providerConfiguration().WITHYOU_ATTESTED_DAILY_GENERATION_LIMIT;
+  const boundary = new Date(Date.now() - 86400000).toISOString();
+  const count = await db
+    .prepare('SELECT COUNT(*) AS n FROM generation_events WHERE owner=? AND voice_id=? AND created_at>?')
+    .bind(owner, voice.id, boundary)
+    .first<{ n: number }>();
+  if ((count?.n || 0) >= limit) {
+    throw new AppError(
+      `Voices without verified consent can create ${limit} keepsakes per day. Verify consent with the speaker to lift this limit.`,
+      429,
+    );
+  }
+}
+
+export function safetyEventStatement(
+  db: D1Database,
+  input: {
+    owner: string;
+    voiceId: string;
+    action: string;
+    category: string;
+    confidence: number;
+    rationaleCode: string;
+    classifier: string;
+    model: string;
+    latencyMs: number;
+    inputCharacters: number;
+  },
+) {
+  return db
+    .prepare(
+      'INSERT INTO safety_events(id,owner,voice_id,action,category,confidence,rationale_code,classifier,model,latency_ms,input_characters,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+    )
+    .bind(
+      crypto.randomUUID(),
+      input.owner,
+      input.voiceId,
+      input.action,
+      input.category,
+      input.confidence,
+      input.rationaleCode,
+      input.classifier,
+      input.model,
+      input.latencyMs,
+      input.inputCharacters,
+      new Date().toISOString(),
+    );
+}
