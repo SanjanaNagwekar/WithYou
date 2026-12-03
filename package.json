@@ -27,7 +27,8 @@
     "benchmark:publish-review": "node scripts/publish-review.mjs",
     "seed": "node scripts/seed.mjs",
     "validate": "npm run lint && npm run typecheck && npm run test:coverage && npm run test:integration && npm run build",
-    "db:generate": "drizzle-kit generate --config config/drizzle.config.ts"
+    "db:generate": "drizzle-kit generate --config config/drizzle.config.ts",
+    "db:migrate:local": "node scripts/migrate-local.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

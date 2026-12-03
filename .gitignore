@@ -60,3 +60,6 @@ next-env.d.ts
 /.cache/benchmark-models/
 __pycache__/
 *.py[cod]
+
+# Local agent/tool logs (may contain account identifiers).
+error.log
