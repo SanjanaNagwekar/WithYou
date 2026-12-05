@@ -1,4 +1,4 @@
 # Evaluation-only extras, installed on top of services/audio-ml (which provides the models):
 #   services/audio-ml/.venv/bin/pip install -r evals/requirements.txt
-pyarrow==22.0.0
+pyarrow==23.0.1
 matplotlib==3.11.2
