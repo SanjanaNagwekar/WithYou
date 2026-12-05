@@ -18,6 +18,35 @@ const providerEnvironmentSchema = z.object({
   WITHYOU_GENERATION_ENABLED: z.enum(['true', 'false']).default('true'),
   WITHYOU_DAILY_GENERATION_LIMIT: z.coerce.number().int().min(1).max(100).default(30),
   WITHYOU_GLOBAL_DAILY_GENERATION_LIMIT: z.coerce.number().int().min(1).max(10000).default(300),
+  // Per-voice cap for voices whose consent is attested rather than verified (ADR 0003).
+  WITHYOU_ATTESTED_DAILY_GENERATION_LIMIT: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+const audioMlEnvironmentSchema = z.object({
+  WITHYOU_AUDIO_ML_PROVIDER: z.enum(['service', 'mock']).default('service'),
+  WITHYOU_ALLOW_MOCK_AUDIO_ML: z.enum(['true', 'false']).default('false'),
+  WITHYOU_AUDIO_ML_URL: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z
+      .string()
+      .trim()
+      .url()
+      .refine((value) => value.startsWith('https://') || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(value))
+      .optional(),
+  ),
+  // Optional dedicated invoker key; falls back to the Translation service account.
+  AUDIO_ML_SERVICE_ACCOUNT_JSON: optionalSecret,
+  GOOGLE_TRANSLATE_SERVICE_ACCOUNT_JSON: optionalSecret,
+});
+
+const safetyEnvironmentSchema = z.object({
+  ANTHROPIC_API_KEY: optionalSecret,
+  WITHYOU_SAFETY_CLASSIFIER: z.enum(['anthropic', 'keyword']).default('anthropic'),
+  WITHYOU_SAFETY_MODEL: z
+    .string()
+    .trim()
+    .regex(/^claude-[a-z0-9-]{1,60}$/)
+    .default('claude-opus-5-5'),
 });
 
 const translationEnvironmentSchema = z.object({
@@ -74,6 +103,8 @@ const authEnvironmentSchema = z
   });
 
 export type ProviderEnvironment = z.infer<typeof providerEnvironmentSchema>;
+export type AudioMlEnvironment = z.infer<typeof audioMlEnvironmentSchema>;
+export type SafetyEnvironment = z.infer<typeof safetyEnvironmentSchema>;
 export type TranslationEnvironment = z.infer<typeof translationEnvironmentSchema>;
 export type AuthEnvironment = z.infer<typeof authEnvironmentSchema>;
 export type BenchmarkEnvironment = z.infer<typeof benchmarkEnvironmentSchema>;
@@ -144,5 +175,28 @@ export function parseAuthEnvironment(input: Record<string, unknown>): AuthEnviro
       .join(', ');
     throw new AppError(`Authentication configuration is invalid${fields ? `: ${fields}` : ''}.`, 503);
   }
+  return result.data;
+}
+
+function invalid(label: string, error: z.ZodError): AppError {
+  const fields = [...new Set(error.issues.map((issue) => issue.path.join('.')))].filter(Boolean).join(', ');
+  return new AppError(`${label} configuration is invalid${fields ? `: ${fields}` : ''}.`, 503);
+}
+
+export function parseAudioMlEnvironment(input: Record<string, unknown>): AudioMlEnvironment {
+  const result = audioMlEnvironmentSchema.safeParse(input);
+  if (!result.success) throw invalid('Audio check service', result.error);
+  if (
+    result.data.WITHYOU_AUDIO_ML_PROVIDER === 'mock' &&
+    result.data.WITHYOU_ALLOW_MOCK_AUDIO_ML !== 'true'
+  ) {
+    throw new AppError('The mock audio check service must be explicitly enabled.', 503);
+  }
+  return result.data;
+}
+
+export function parseSafetyEnvironment(input: Record<string, unknown>): SafetyEnvironment {
+  const result = safetyEnvironmentSchema.safeParse(input);
+  if (!result.success) throw invalid('Message safety', result.error);
   return result.data;
 }

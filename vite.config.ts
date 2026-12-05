@@ -41,6 +41,15 @@ const localBindingConfig = {
     WITHYOU_DAILY_GENERATION_LIMIT: process.env.WITHYOU_DAILY_GENERATION_LIMIT || '30',
     WITHYOU_GLOBAL_DAILY_GENERATION_LIMIT:
       process.env.WITHYOU_GLOBAL_DAILY_GENERATION_LIMIT || '300',
+    WITHYOU_ATTESTED_DAILY_GENERATION_LIMIT:
+      process.env.WITHYOU_ATTESTED_DAILY_GENERATION_LIMIT || '10',
+    // Inference service (ADR 0002). Generation fails closed until a URL or the opt-in mock is set.
+    WITHYOU_AUDIO_ML_PROVIDER: process.env.WITHYOU_AUDIO_ML_PROVIDER || 'service',
+    WITHYOU_ALLOW_MOCK_AUDIO_ML: process.env.WITHYOU_ALLOW_MOCK_AUDIO_ML || 'false',
+    WITHYOU_AUDIO_ML_URL: process.env.WITHYOU_AUDIO_ML_URL || '',
+    // Message-safety classifier; falls back to the keyword baseline without ANTHROPIC_API_KEY.
+    WITHYOU_SAFETY_CLASSIFIER: process.env.WITHYOU_SAFETY_CLASSIFIER || 'anthropic',
+    WITHYOU_SAFETY_MODEL: process.env.WITHYOU_SAFETY_MODEL || 'claude-opus-5-5',
     CARTESIA_MODEL_ID: process.env.CARTESIA_MODEL_ID || 'sonic-3.6',
     WITHYOU_TRANSLATION_PROVIDER: process.env.WITHYOU_TRANSLATION_PROVIDER || 'google',
     WITHYOU_ALLOW_MOCK_TRANSLATION:
@@ -74,9 +83,19 @@ export default defineConfig(async () => {
 
   return {
     server: {
-      ...(process.platform === 'darwin'
-        ? { watch: { useFsEvents: false, usePolling: true } }
-        : {}),
+      watch: {
+        // Python environments, model weights and evaluation corpora are not app source;
+        // polling them (macOS) stalls dev-server startup.
+        ignored: [
+          '**/.venv*/**',
+          '**/services/**',
+          '**/evals/**',
+          '**/benchmarks/**',
+          '**/coverage/**',
+          '**/test-results/**',
+        ],
+        ...(process.platform === 'darwin' ? { useFsEvents: false, usePolling: true } : {}),
+      },
     },
     plugins: [
       vinext(),

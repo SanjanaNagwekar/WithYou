@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AudioLines,
+  BadgeCheck,
   ChevronRight,
+  ShieldAlert,
   Heart,
   LockKeyhole,
   LogOut,
@@ -40,6 +42,7 @@ import {
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { VoiceRecorder } from '@/components/voice-recorder';
+import { ConsentVerification } from '@/components/consent-verification';
 import { WithYouBrand } from '@/components/withyou-brand';
 import { authClient } from '@/lib/auth-client';
 import {
@@ -53,7 +56,10 @@ type Voice = {
   name: string;
   relationship: string;
   voice_id: string | null;
+  consent_tier?: 'attested' | 'verified';
+  consent_verified_at?: string | null;
 };
+type SafetyWarning = { category: string; message: string };
 type LibraryResponse = {
   error?: string;
   id?: string;
@@ -110,6 +116,8 @@ export default function Home({ user }: { user: { displayName: string; email: str
   const [mood, setMood] = useState<Mood>('natural');
   const [pace, setPace] = useState([1]);
   const [volume, setVolume] = useState([1]);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [safetyWarning, setSafetyWarning] = useState<SafetyWarning | null>(null);
 
   const selectedVoice = useMemo(
     () => voices.find((voice) => voice.id === selected),
@@ -340,8 +348,9 @@ export default function Home({ user }: { user: { displayName: string; email: str
     }
   }
 
-  async function generate() {
+  async function generate(acknowledgeSafetyWarning = false) {
     startAction();
+    setSafetyWarning(null);
     setBusy('generate');
     try {
       const response = await fetch('/api/generate', {
@@ -354,9 +363,14 @@ export default function Home({ user }: { user: { displayName: string; email: str
           mood,
           pace: pace[0],
           volume: volume[0],
+          acknowledgeSafetyWarning,
         }),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json()) as { error?: string; safety?: { action: string; category: string } };
+      if (response.status === 409 && data.safety?.action === 'warn') {
+        setSafetyWarning({ category: data.safety.category, message: data.error || 'Please review this message.' });
+        return;
+      }
       if (!response.ok) throw new Error(data.error || 'The keepsake could not be created.');
       await refresh();
       setTab('keepsakes');
@@ -457,6 +471,18 @@ export default function Home({ user }: { user: { displayName: string; email: str
                 <div><dt>VOICE RECORDINGS</dt><dd>{originalRecordings.length}</dd></div>
                 <div><dt>KEEPSAKES</dt><dd>{generatedKeepsakes.length}</dd></div>
               </dl>
+              <div className={`consent-status ${selectedVoice.consent_tier === 'verified' ? 'is-verified' : ''}`}>
+                {selectedVoice.consent_tier === 'verified' ? (
+                  <span className="consent-badge"><BadgeCheck size={15} /> Verified consent</span>
+                ) : (
+                  <>
+                    <span className="consent-badge muted">Consent attested</span>
+                    <button type="button" className="text-button" onClick={() => { setError(''); setConsentOpen(true); }}>
+                      Verify with the speaker
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             <Tabs value={tab} onValueChange={setTab}>
@@ -558,6 +584,18 @@ export default function Home({ user }: { user: { displayName: string; email: str
                   ><WandSparkles size={16} />{busy === 'generate' ? (targetLanguage === 'en' ? 'Creating…' : 'Translating & creating…') : 'Create audio'}</button>
                 </div>
                 {!ready && <p className="setup-note">Voice generation is not available yet. You can start preserving recordings now.</p>}
+                {safetyWarning && (
+                  <div className="safety-warning" role="alert">
+                    <ShieldAlert size={18} />
+                    <div>
+                      <p>{safetyWarning.message}</p>
+                      <div className="safety-warning-actions">
+                        <button type="button" className="secondary" onClick={() => setSafetyWarning(null)}>Edit message</button>
+                        <button type="button" className="primary" disabled={busy !== null} onClick={() => void generate(true)}>Create anyway</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 </section>
 
                 <section className="recent-keepsakes" aria-labelledby="recent-keepsakes-heading">
@@ -659,6 +697,13 @@ export default function Home({ user }: { user: { displayName: string; email: str
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConsentVerification
+        voice={selectedVoice}
+        open={consentOpen}
+        onOpenChange={setConsentOpen}
+        onVerified={async (message) => { setStatus(message); await refresh(); }}
+      />
 
       <AlertDialog open={deleteVoiceOpen} onOpenChange={setDeleteVoiceOpen}>
         <AlertDialogContent className="delete-dialog">

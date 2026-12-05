@@ -17,6 +17,7 @@ describe('parseProviderEnvironment', () => {
       WITHYOU_GENERATION_ENABLED: 'true',
       WITHYOU_DAILY_GENERATION_LIMIT: 30,
       WITHYOU_GLOBAL_DAILY_GENERATION_LIMIT: 300,
+      WITHYOU_ATTESTED_DAILY_GENERATION_LIMIT: 10,
     });
   });
 
@@ -34,6 +35,7 @@ describe('parseProviderEnvironment', () => {
       WITHYOU_GENERATION_ENABLED: 'true',
       WITHYOU_DAILY_GENERATION_LIMIT: 30,
       WITHYOU_GLOBAL_DAILY_GENERATION_LIMIT: 300,
+      WITHYOU_ATTESTED_DAILY_GENERATION_LIMIT: 10,
     });
   });
 
@@ -181,5 +183,31 @@ describe('parseAuthEnvironment', () => {
     expect(() => parseAuthEnvironment({ BETTER_AUTH_URL: 'ftp://example.com' })).toThrow(
       'Authentication configuration is invalid: BETTER_AUTH_URL.',
     );
+  });
+});
+
+describe('Phase 1 configuration', () => {
+  it('requires an explicit opt-in for the mock audio service', async () => {
+    const { parseAudioMlEnvironment } = await import('@/lib/config');
+    expect(() => parseAudioMlEnvironment({ WITHYOU_AUDIO_ML_PROVIDER: 'mock' })).toThrow('explicitly enabled');
+    expect(parseAudioMlEnvironment({ WITHYOU_AUDIO_ML_PROVIDER: 'mock', WITHYOU_ALLOW_MOCK_AUDIO_ML: 'true' }).WITHYOU_AUDIO_ML_PROVIDER).toBe('mock');
+  });
+
+  it('accepts only https or local http service URLs', async () => {
+    const { parseAudioMlEnvironment } = await import('@/lib/config');
+    expect(parseAudioMlEnvironment({ WITHYOU_AUDIO_ML_URL: 'https://audio-ml-xyz.a.run.app' }).WITHYOU_AUDIO_ML_URL).toBe('https://audio-ml-xyz.a.run.app');
+    expect(parseAudioMlEnvironment({ WITHYOU_AUDIO_ML_URL: 'http://127.0.0.1:8080' }).WITHYOU_AUDIO_ML_URL).toBe('http://127.0.0.1:8080');
+    expect(() => parseAudioMlEnvironment({ WITHYOU_AUDIO_ML_URL: 'http://audio-ml.example.com' })).toThrow('WITHYOU_AUDIO_ML_URL');
+  });
+
+  it('defaults the safety classifier to Opus 5.5 and validates the model id', async () => {
+    const { parseSafetyEnvironment } = await import('@/lib/config');
+    expect(parseSafetyEnvironment({})).toMatchObject({ WITHYOU_SAFETY_CLASSIFIER: 'anthropic', WITHYOU_SAFETY_MODEL: 'claude-opus-5-5' });
+    expect(() => parseSafetyEnvironment({ WITHYOU_SAFETY_MODEL: 'gpt-x' })).toThrow('WITHYOU_SAFETY_MODEL');
+  });
+
+  it('defaults the attested per-voice cap to 10', async () => {
+    const { parseProviderEnvironment } = await import('@/lib/config');
+    expect(parseProviderEnvironment({}).WITHYOU_ATTESTED_DAILY_GENERATION_LIMIT).toBe(10);
   });
 });
