@@ -71,8 +71,8 @@ def create_app(backend_factory: Callable[[], Backends] = load_real_backends) -> 
             raise AudioError("audio_too_large")
         return data
 
-    @app.get("/healthz")
-    def healthz():
+    @app.get("/v1/health")
+    def health():
         loaded = "value" in state
         body = {"status": "ok", "api_version": API_VERSION, "models_loaded": loaded}
         if loaded:

@@ -4,7 +4,7 @@ Stateless FastAPI inference service for WithYou (see [ADR 0002](../../docs/decis
 
 | Endpoint | Input (multipart) | Output |
 | --- | --- | --- |
-| `GET /healthz` | — | status, API version, loaded model versions |
+| `GET /v1/health` | — | status, API version, loaded model versions |
 | `POST /v1/transcribe` | `audio`, optional `language` | text, language, timestamped segments (faster-whisper `small`, int8) |
 | `POST /v1/speaker/similarity` | `audio_a`, `audio_b` | ECAPA cosine similarity |
 | `POST /v1/consent/verify` | `consent_audio`, `reference_audio`, `expected_phrase`, `language` | `passed`, `transcript_score`, `speaker_similarity`, `reasons`, thresholds (no transcript) |

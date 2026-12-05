@@ -11,7 +11,7 @@ Phase 1 needs speech recognition (consent phrase), speaker verification (consent
 
 Run the models in one FastAPI service under `services/audio-ml/`, packaged with Docker and deployed to **Google Cloud Run**.
 
-- **Endpoints:** `GET /healthz`, `POST /v1/transcribe`, `POST /v1/speaker/similarity`, `POST /v1/consent/verify`, `POST /v1/watermark/embed`, `POST /v1/watermark/detect`. Audio is sent as multipart form data; nothing is written to disk beyond request-scoped temporary decoding, and nothing is persisted.
+- **Endpoints:** `GET /v1/health`, `POST /v1/transcribe`, `POST /v1/speaker/similarity`, `POST /v1/consent/verify`, `POST /v1/watermark/embed`, `POST /v1/watermark/detect`. Audio is sent as multipart form data; nothing is written to disk beyond request-scoped temporary decoding, and nothing is persisted.
 - **Models are downloaded at image build time** (faster-whisper `small` int8, `speechbrain/spkrec-ecapa-voxceleb`, AudioSeal 16-bit generator and detector) so cold starts never fetch weights and the image pins exact model revisions.
 - **Pinned dependencies** in `pyproject.toml`; CPU-only PyTorch wheels.
 - **Logging** is structured JSON with request ID, route, duration, input byte counts, and outcome category — never transcripts, phrases, or audio.

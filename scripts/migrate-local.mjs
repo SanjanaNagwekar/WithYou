@@ -22,7 +22,7 @@ export function applyLocalMigrations(persistTo, { from = '0000', stdio = 'inheri
   }
   mkdirSync(persistTo, { recursive: true });
   const ledgerPath = join(persistTo, 'withyou-migrations.json');
-  const applied = new Set(existsSync(ledgerPath) ? JSON.parse(readFileSync(ledgerPath, 'utf8')) : []);
+  const applied = new Set(readLedger(ledgerPath));
   for (const migration of migrationFiles()) {
     const name = basename(migration);
     if (applied.has(name)) continue;
@@ -39,6 +39,16 @@ export function applyLocalMigrations(persistTo, { from = '0000', stdio = 'inheri
     writeFileSync(ledgerPath, `${JSON.stringify([...applied].sort(), null, 2)}\n`);
   }
   writeFileSync(ledgerPath, `${JSON.stringify([...applied].sort(), null, 2)}\n`);
+}
+
+// Read without a separate existence check, so the file cannot change between check and read.
+function readLedger(ledgerPath) {
+  try {
+    return JSON.parse(readFileSync(ledgerPath, 'utf8'));
+  } catch (error) {
+    if (error?.code === 'ENOENT') return [];
+    throw error;
+  }
 }
 
 function argument(name) {

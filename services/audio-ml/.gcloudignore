@@ -1,0 +1,7 @@
+# Keep local environments and caches out of the Cloud Build upload.
+.gcloudignore
+.venv/
+.models/
+**/__pycache__/
+.pytest_cache/
+*.egg-info/

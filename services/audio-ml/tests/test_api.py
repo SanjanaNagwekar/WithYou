@@ -7,8 +7,8 @@ from tests.conftest import as_file, tone_wav
 PHRASE = "I am the speaker and I consent to having my voice preserved. Harbor lantern maple violet."
 
 
-def test_healthz(client):
-    body = client.get("/healthz").json()
+def test_health(client):
+    body = client.get("/v1/health").json()
     assert body["status"] == "ok" and body["api_version"] == "1"
 
 
