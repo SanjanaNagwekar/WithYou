@@ -1,6 +1,6 @@
 # Phase 1 results: consent, watermarking and message safety
 
-These are the measured results for the trust and safety controls described in [SAFETY.md](../SAFETY.md). Every number below comes from a script in `evals/` whose raw output is committed next to it, so anyone with the same data can reproduce it. Timings were measured on a local Apple Silicon CPU (arm64 macOS), not on Cloud Run.
+These are the measured results for the trust and safety controls described in [SAFETY.md](../SAFETY.md). Sections 1–3 come from scripts in `evals/` whose raw output is committed next to them, so anyone with the same data can reproduce them; their timings were measured on a local Apple Silicon CPU (arm64 macOS). Section 4 is a spot check of the deployed Cloud Run service.
 
 | Control | Result |
 | --- | --- |
