@@ -7,8 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     AUDIO_ML_MODEL_DIR=/models \
     HF_HOME=/models/hf \
     OMP_NUM_THREADS=2
+# g++: AudioSeal uses torch.compile, whose CPU backend compiles C++ kernels at first use.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg g++ \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home /srv app
 WORKDIR /srv
