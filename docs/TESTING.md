@@ -30,3 +30,11 @@ The normal local state in `.wrangler/state` is separate and is not reset by auto
 ## Continuous integration
 
 The CI workflow runs quality and browser jobs on pushes to `main` and on pull requests. Failed browser runs retain a Playwright report for seven days. The blocking npm audit covers production dependencies; Dependabot and dependency review cover development-tool updates without forcing incompatible toolchain downgrades. Dependency review rejects newly introduced dependencies with moderate-or-higher known vulnerabilities, and CodeQL scans JavaScript/TypeScript changes.
+
+## Trust-and-safety coverage (Phase 1)
+
+- **Unit:** consent phrase generation, watermark payloads, the block/warn/allow policy, the keyword baseline, the Claude classifier against a fake SDK client (request shape, structured output, refusal and truncation handling, no fallbacks for Haiku), the audio-ml client (Cloud Run ID-token minting and caching, error mapping) and the deterministic mock.
+- **Integration** (`tests/integration/trust-safety.test.ts`): consent upgrade, single-use and expiring challenges, failed attempts storing nothing, attempt limits, consent bound to the checked recording, downgrade on sample replacement or deletion, deletion cascades for voice and account, watermarking on create and regenerate, fail-closed watermarking, the misuse gate (blocked requests call no provider and use no quota), warning acknowledgement, attested caps, and the public checker (no storage, rate limits, origin check).
+- **E2E** (`tests/e2e/trust-safety.spec.ts`): consent upgrade in the studio, a blocked scam message, and checking a downloaded keepsake at `/verify`. CI uses the mock audio service and the keyword classifier; it never calls Anthropic or Cloud Run.
+- **Python service** (`services/audio-ml`): `pytest` with fake model backends in CI, plus real-weight watermark and speaker tests inside the Docker image.
+- **Evaluations** (`evals/`): consent calibration, watermark robustness and the classifier comparison are run manually and reported in [Phase 1 results](results/phase-1.md).
