@@ -29,7 +29,7 @@ USER app
 EXPOSE 8080
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --timeout-keep-alive 30"]
 
-# CI target: same image plus pytest, running the real-weight tests too.
+# CI target (docker build --target test): same image plus pytest, running the real-weight tests too.
 FROM base AS test
 USER root
 RUN pip install pytest==9.2.0 httpx==0.29.0
@@ -37,3 +37,6 @@ COPY tests ./tests
 USER app
 ENV AUDIO_ML_REAL_MODELS=1
 CMD ["python", "-m", "pytest", "-q"]
+
+# Runtime image. Kept last so a plain build (and Cloud Run's --source deploy) produces it.
+FROM base AS runtime
