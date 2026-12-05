@@ -1,0 +1,124 @@
+{
+  "dataset": "LibriSpeech test-clean (CC BY 4.0), upsampled to 44.1 kHz",
+  "clips": 200,
+  "speakers": 40,
+  "total_seconds": 1677.0,
+  "model": "audioseal-0.2.1/wm_16bits",
+  "detection_threshold": 0.5,
+  "embed_seconds_median": 0.206,
+  "embed_detection_score_min": 0.9992,
+  "rows": [
+    {
+      "attack": "none (stored WAV)",
+      "detection_rate": 1.0,
+      "withyou_tag_rate": 1.0,
+      "exact_payload_rate": 1.0,
+      "bit_accuracy": 1.0,
+      "median_probability": 1.0,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "MP3 128 kbps",
+      "detection_rate": 0.93,
+      "withyou_tag_rate": 0.86,
+      "exact_payload_rate": 0.845,
+      "bit_accuracy": 0.9872,
+      "median_probability": 0.956,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "MP3 64 kbps",
+      "detection_rate": 0.92,
+      "withyou_tag_rate": 0.865,
+      "exact_payload_rate": 0.845,
+      "bit_accuracy": 0.9884,
+      "median_probability": 0.9595,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "Opus 32 kbps",
+      "detection_rate": 1.0,
+      "withyou_tag_rate": 1.0,
+      "exact_payload_rate": 1.0,
+      "bit_accuracy": 1.0,
+      "median_probability": 1.0,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "Resample to 16 kHz",
+      "detection_rate": 1.0,
+      "withyou_tag_rate": 1.0,
+      "exact_payload_rate": 1.0,
+      "bit_accuracy": 1.0,
+      "median_probability": 1.0,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "White noise, SNR 20 dB",
+      "detection_rate": 0.805,
+      "withyou_tag_rate": 0.785,
+      "exact_payload_rate": 0.76,
+      "bit_accuracy": 0.9922,
+      "median_probability": 0.6454,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "White noise, SNR 10 dB",
+      "detection_rate": 0.06,
+      "withyou_tag_rate": 0.055,
+      "exact_payload_rate": 0.04,
+      "bit_accuracy": 0.8944,
+      "median_probability": 0.3057,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "Speed +5% (tempo)",
+      "detection_rate": 0.005,
+      "withyou_tag_rate": 0.005,
+      "exact_payload_rate": 0.005,
+      "bit_accuracy": 0.9566,
+      "median_probability": 0.2318,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "Speed -5% (tempo)",
+      "detection_rate": 0.0,
+      "withyou_tag_rate": 0.0,
+      "exact_payload_rate": 0.0,
+      "bit_accuracy": 0.9659,
+      "median_probability": 0.2089,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "Speed +5% (resample, pitch shifts)",
+      "detection_rate": 0.0,
+      "withyou_tag_rate": 0.0,
+      "exact_payload_rate": 0.0,
+      "bit_accuracy": 0.4644,
+      "median_probability": 0.0141,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    },
+    {
+      "attack": "Trim to a 3 s excerpt",
+      "detection_rate": 0.72,
+      "withyou_tag_rate": 0.72,
+      "exact_payload_rate": 0.72,
+      "bit_accuracy": 1.0,
+      "median_probability": 0.7274,
+      "false_positive_rate": 0.0,
+      "false_withyou_rate": 0.0
+    }
+  ],
+  "machine": "arm64 Darwin (local CPU, not Cloud Run)",
+  "runtime_seconds": 90661.7
+}
