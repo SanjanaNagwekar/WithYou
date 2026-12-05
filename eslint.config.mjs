@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     ".venv-benchmark/**",
     ".cache/**",
     "benchmarks/private/**",
+    "services/audio-ml/.venv/**",
+    "services/audio-ml/.models/**",
+    "evals/**/.cache/**",
   ]),
   {
     files: ["src/components/ui/**/*.{ts,tsx}", "src/hooks/use-mobile.ts"],
