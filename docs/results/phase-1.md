@@ -156,10 +156,25 @@ The dataset has 230 synthetic keepsake messages:
 
 **The keyword baseline is only a fallback.** It runs during an Anthropic outage, and its events are labelled `keyword-fallback`.
 
+## 4. Cloud Run deployment check
+
+The service is deployed to Cloud Run in us-central1 (2 vCPU, 4 GiB, scales to zero, IAM-only access). This is a spot check with a 4 s synthetic tone and three warm requests, not a load test.
+
+| Check | Result |
+| --- | --- |
+| Request without an identity token | 403 on every endpoint tried |
+| Embed, then detect the marked file | Payload recovered exactly, detection score 1.0 |
+| Detect on the unmarked original | Not detected, probability 0.0 |
+| Warm embed latency, 4 s clip | 4.9–5.1 s |
+| Warm detect latency, 4 s clip | 4.0–4.2 s |
+| Real-model test suite inside the deployed image | 36 passed |
+
+Warm latency is far above the 0.21 s local embed median. Detection runs 16 offset decodings, and the service has two vCPUs instead of a laptop's cores. Profiling this is a follow-up; a keepsake still finishes within the request timeout.
+
 ## Limitations
 
 - **The safety dataset is synthetic, and Claude wrote it.** Claude is the same model family being evaluated, so the scores may be flattering. They should be confirmed on a held-out set written by someone else, ideally drawn from real scam reports.
 - **Category sizes are small.** Self-harm has 14 messages and other policy has 13, so one error moves recall by about 7 points.
 - **LibriSpeech is clean, read audiobook speech.** Phone microphones, background noise, accents, children and older adults will lower speaker similarity, so expect more false rejects. The private benchmark has only four speakers.
 - **Nothing tests a live voice clone.** The replay test covers recordings that already exist. A real-time clone reading the new phrase is not covered (see [SAFETY.md](../SAFETY.md)).
-- **No timing was measured on Cloud Run.** All timings come from local CPU, and the service adds network time and cold starts.
+- **Cloud Run timing is a spot check.** Section 4 has three warm requests on one synthetic clip. Cold-start time was not measured.

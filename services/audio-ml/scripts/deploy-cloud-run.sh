@@ -43,7 +43,7 @@ URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region 
 echo
 echo "Deployed: $URL"
 echo "Unauthenticated requests must fail (expect 403):"
-curl -s -o /dev/null -w '%{http_code}\n' "$URL/healthz" || true
+curl -s -o /dev/null -w '%{http_code}\n' "$URL/v1/health" || true
 echo
 echo "Next: set the Worker configuration"
 echo "  WITHYOU_AUDIO_ML_URL=$URL  (wrangler var or secret)"
