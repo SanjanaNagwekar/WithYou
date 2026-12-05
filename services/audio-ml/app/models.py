@@ -171,12 +171,32 @@ class AudioSealWatermarker:
         output[:length] += residual_np[:length]
         return np.clip(output, -1.0, 1.0)
 
+    # Payload decoding is periodic in the start offset with a 320-sample (20 ms) frame at
+    # 16 kHz: bit accuracy is ~1.0 on a frame boundary and near chance half a frame away.
+    # Codecs (MP3 encoder delay) and trimming move the start arbitrarily, so decode at
+    # several sub-frame offsets and keep the most confident message. Detection itself is
+    # shift-invariant and uses the full clip.
+    FRAME = 320
+    OFFSET_STEP = 20
+
+    def _tensor(self, samples: np.ndarray):
+        return self._torch.from_numpy(np.ascontiguousarray(samples, dtype=np.float32))[None, None, :]
+
     def detect(self, samples: np.ndarray, rate: int) -> Detection:
         analysis = resample(samples, rate, ANALYSIS_SAMPLE_RATE)
-        tensor = self._torch.from_numpy(np.ascontiguousarray(analysis, dtype=np.float32))[None, None, :]
+        best_bits: np.ndarray | None = None
+        best_confidence = -1.0
         with self._lock, self._torch.no_grad():
-            probability, message = self._detector.detect_watermark(tensor, sample_rate=ANALYSIS_SAMPLE_RATE)
-        bits = [int(bit) for bit in message.squeeze().tolist()][:PAYLOAD_BITS]
+            probability, _ = self._detector.detect_watermark(self._tensor(analysis), sample_rate=ANALYSIS_SAMPLE_RATE)
+            for offset in range(0, self.FRAME, self.OFFSET_STEP):
+                if analysis.size - offset < ANALYSIS_SAMPLE_RATE // 2:
+                    break
+                _, message = self._detector(self._tensor(analysis[offset:]), sample_rate=ANALYSIS_SAMPLE_RATE)
+                bit_probabilities = message.squeeze().cpu().numpy()[:PAYLOAD_BITS]
+                confidence = float(np.mean(np.abs(bit_probabilities - 0.5)))
+                if confidence > best_confidence:
+                    best_confidence, best_bits = confidence, bit_probabilities
+        bits = [] if best_bits is None else [int(value > 0.5) for value in best_bits]
         return Detection(probability=float(probability), payload=from_bits(bits))
 
 

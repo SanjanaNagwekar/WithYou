@@ -36,6 +36,9 @@ The current portfolio MVP runs on Cloudflare Workers with D1 metadata, private R
 - Run private, provider-blinded A/B listening studies through tokenized reviewer links with randomized voice order and resumable responses.
 - Publish a privacy-safe research brief with the study design, final comparison results, product decision, and a path to volunteer for future review rounds.
 - Test validation, provider behavior, API/data boundaries, and the primary browser journey.
+- **Verify consent** with the speaker: they read a single-use, randomized phrase, and a Python inference service checks the words (Whisper) and the voice (ECAPA speaker verification) against the profile's sample. Verified voices get a badge; attested voices keep working with a lower per-voice daily cap.
+- **Watermark every keepsake** with Meta AudioSeal before it is stored, and let anyone check a clip at [`/verify`](https://withyou.sanjana-nagwekar.workers.dev/verify) without an account.
+- **Screen every message** with a Claude classifier (structured output) before any paid voice call, blocking voice-clone scam scripts, fake-authority messages and threats; a keyword baseline takes over if the LLM is unavailable.
 
 ## Product Decisions & Tradeoffs
 
@@ -46,6 +49,10 @@ WithYou is intentionally scoped as a private pilot rather than a complete social
 Voice cloning can create real emotional value, but it can also be misused. The MVP therefore requires users to confirm permission before creating a voice profile, records the consent timestamp, isolates every library by owner, and supports deletion at the recording, keepsake, profile, and account levels. Deleting a profile also removes its stored audio and remote provider clones. Benchmark audio, participant identities, consent records, and provider voice IDs remain private and are excluded from Git; operational telemetry deliberately omits message text and raw provider errors.
 
 This adds friction and postpones easy sharing, but that is an intentional tradeoff. A private, reversible workflow was a more responsible way to validate whether people value the product before introducing collaboration or public distribution.
+
+### Making the safety story verifiable
+
+A consent checkbox and a promise not to misuse audio are declarations, not evidence. Phase 1 adds three measured controls: spoken-consent verification (with a separate tier for memorial recordings of people who can no longer consent), a provenance watermark on every synthetic keepsake, and an LLM misuse classifier that runs before any paid provider call. The threat model, including what each control does not cover, is in [Safety](docs/SAFETY.md); the measured ROC, robustness and classifier results are in [Phase 1 results](docs/results/phase-1.md).
 
 ### Choosing a voice provider with evidence
 
@@ -123,7 +130,7 @@ To enable multilingual keepsakes, add the complete Google Cloud Translation serv
 The deterministic mock provider is limited to environments that explicitly opt in. Start a local server with both controls enabled, then seed it:
 
 ```bash
-WITHYOU_VOICE_PROVIDER=mock WITHYOU_ALLOW_MOCK_PROVIDER=true WITHYOU_TRANSLATION_PROVIDER=mock WITHYOU_ALLOW_MOCK_TRANSLATION=true npm run dev
+WITHYOU_VOICE_PROVIDER=mock WITHYOU_ALLOW_MOCK_PROVIDER=true WITHYOU_TRANSLATION_PROVIDER=mock WITHYOU_ALLOW_MOCK_TRANSLATION=true WITHYOU_AUDIO_ML_PROVIDER=mock WITHYOU_ALLOW_MOCK_AUDIO_ML=true WITHYOU_SAFETY_CLASSIFIER=keyword npm run dev
 npm run seed
 ```
 
@@ -143,6 +150,14 @@ The seed command is idempotent and refuses to run against Cartesia. Do not enabl
 | `GOOGLE_TRANSLATE_SERVICE_ACCOUNT_JSON` | For live translation | Complete server-side Google Cloud service-account credential JSON for Translation Advanced v3. |
 | `WITHYOU_TRANSLATION_PROVIDER` | No | `google` by default; `mock` for controlled demos/tests. |
 | `WITHYOU_ALLOW_MOCK_TRANSLATION` | For mock translation | Must be `true` before deterministic mock translations are allowed. |
+| `WITHYOU_ATTESTED_DAILY_GENERATION_LIMIT` | No | Rolling 24-hour limit per voice whose consent is attested rather than verified; defaults to `10`. |
+| `WITHYOU_AUDIO_ML_URL` | For generation and consent checks | URL of the `services/audio-ml` Cloud Run service (or `http://127.0.0.1:8080` locally). Generation is paused until watermarking is available. |
+| `WITHYOU_AUDIO_ML_PROVIDER` | No | `service` by default; `mock` for controlled demos/tests. |
+| `WITHYOU_ALLOW_MOCK_AUDIO_ML` | For mock audio checks | Must be `true` before the deterministic consent/watermark mock is allowed. |
+| `AUDIO_ML_SERVICE_ACCOUNT_JSON` | No | Service-account key with `roles/run.invoker` on the audio-ml service; defaults to the Translation credential. |
+| `ANTHROPIC_API_KEY` | For LLM message screening | Server-side Anthropic credential. Without it, messages are screened by the keyword baseline. |
+| `WITHYOU_SAFETY_CLASSIFIER` | No | `anthropic` by default; `keyword` uses the baseline only (tests, demos). |
+| `WITHYOU_SAFETY_MODEL` | No | Classifier model; defaults to `claude-opus-5-5`. |
 | `BETTER_AUTH_SECRET` | Production | High-entropy secret of at least 32 characters used to protect sessions. |
 | `BETTER_AUTH_URL` | Production | Public application origin, such as `https://withyou.example`. |
 | `GOOGLE_CLIENT_ID` | For Google sign-in | Google OAuth web client ID. Must be set with its client secret. |
@@ -164,6 +179,7 @@ npm run test:coverage
 npm run test:integration
 npm run test:e2e
 npm run build
+(cd services/audio-ml && .venv/bin/python -m pytest -q)
 ```
 
 `npm run validate` runs every non-browser check. Integration tests create isolated temporary D1 and R2 resources. End-to-end tests rebuild the application, reset a dedicated local state directory, start the mock provider, and run Chromium through the main user journey.
@@ -172,6 +188,8 @@ npm run build
 
 Production uses D1-backed accounts, encrypted OAuth tokens, hashed verification identifiers, database-backed authentication and upload rate limits, byte-signature audio validation, rolling generation caps, and secure HTTP-only session cookies. Set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` before deployment. To enable Google sign-in, create a separate production Google OAuth web client and register `https://YOUR_DOMAIN/api/auth/callback/google` as an authorized redirect URI, then configure both Google variables. New password registration stays disabled in production until verification email delivery is configured; existing password accounts can still sign in. See [Authentication](docs/AUTHENTICATION.md) for the complete Google account lifecycle, console checklist, and release test.
 
+The audio-ml service (`services/audio-ml`) must be deployed and `WITHYOU_AUDIO_ML_URL` set before generation is enabled, because every keepsake is watermarked; deploy it with `services/audio-ml/scripts/deploy-cloud-run.sh` and apply `drizzle/0008_trust_safety.sql` to production D1 before deploying the Worker.
+
 The current pilot has no payment processing, family sharing, subscription logic, background job queue, antivirus engine, or legal-authority verification. It accepts audio whose declared type and file signature identify MP3, WAV, M4A, OGG, AAC, or WebM content up to 15 MB. Generations are limited to 1,000 characters, 30 successful generations per user per rolling day, and 300 successful generations globally per rolling day by default.
 
-See [Architecture](docs/ARCHITECTURE.md), [Voice-model benchmarking](docs/BENCHMARKING.md), [Authentication](docs/AUTHENTICATION.md), [Testing](docs/TESTING.md), [Privacy](src/app/privacy/page.tsx), [Terms](src/app/terms/page.tsx), [Contributing](CONTRIBUTING.md), and [Security](SECURITY.md) for more detail.
+See [Architecture](docs/ARCHITECTURE.md), [Safety](docs/SAFETY.md), [Phase 1 results](docs/results/phase-1.md), [Voice-model benchmarking](docs/BENCHMARKING.md), [Authentication](docs/AUTHENTICATION.md), [Testing](docs/TESTING.md), [Privacy](src/app/privacy/page.tsx), [Terms](src/app/terms/page.tsx), [Contributing](CONTRIBUTING.md), and [Security](SECURITY.md) for more detail.

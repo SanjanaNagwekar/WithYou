@@ -18,7 +18,7 @@ class ConsentThresholds:
         # Defaults are the operating point chosen in docs/results/phase-1.md.
         return cls(
             transcript=float(os.environ.get("CONSENT_TRANSCRIPT_THRESHOLD", "0.80")),
-            speaker=float(os.environ.get("CONSENT_SPEAKER_THRESHOLD", "0.30")),
+            speaker=float(os.environ.get("CONSENT_SPEAKER_THRESHOLD", "0.446")),
         )
 
 

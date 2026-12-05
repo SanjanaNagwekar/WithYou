@@ -37,3 +37,16 @@ def test_speaker_similarity_is_symmetric_and_bounded(real):
     b = (0.05 * rng.standard_normal(32000)).astype(np.float32)
     assert abs(real.speaker.similarity(a, b) - real.speaker.similarity(b, a)) < 1e-4
     assert -1.0 <= real.speaker.similarity(a, b) <= 1.0
+
+
+def test_payload_survives_arbitrary_start_offsets(real):
+    """Regression: MP3 encoder delay (~1105 samples at 44.1 kHz) used to scramble the payload."""
+    rng = np.random.default_rng(3)
+    rate = 44100
+    t = np.arange(rate * 5) / rate
+    signal = (0.2 * np.sin(2 * np.pi * 210 * t) * (1 + 0.5 * np.sin(2 * np.pi * 4 * t))
+              + 0.02 * rng.standard_normal(t.size)).astype(np.float32)
+    marked = real.watermarker.embed(signal, rate, 0xB5A3)
+    # Synthetic tones are weak carriers at larger shifts; speech is measured in evals/watermark.
+    for shift in (441, 1105):
+        assert real.watermarker.detect(marked[shift:], rate).payload == 0xB5A3

@@ -16,12 +16,14 @@ Every voice has a `consent_tier`:
 
 Verification is an optional upgrade from an attested voice, not a gate at creation (confirmed with the product owner). Flow:
 
-1. `POST /api/voices/:id/consent/challenge` creates a single-use challenge: a fixed statement ("I, the speaker, consent to WithYou preserving my voice.") plus four words drawn at random from a 256-word list (~2^32 combinations), expiring after 10 minutes. The phrase is stored in `consent_challenges`; at most a few open challenges per voice.
+1. `POST /api/voices/:id/consent/challenge` creates a single-use challenge: a fixed statement ("I am the speaker and I consent to having my voice preserved.") plus four distinct words drawn at random from a 256-word list (~2^32 combinations), expiring after 10 minutes. The statement avoids the brand name, which speech recognition splits unpredictably ("with you"). The phrase is stored in `consent_challenges`; issuing a new phrase invalidates the voice's older ones.
 2. The user records the phrase with the existing recorder. `POST /api/voices/:id/consent/verify` atomically marks the challenge used (a used or expired challenge is rejected), stores the clip privately in R2, and sends the clip, the bound reference recording, and the expected phrase to the inference service.
-3. The service returns a normalized transcript match score (1 − word error rate against the expected phrase, after Whisper-style text normalization), the ECAPA cosine similarity between clip and reference, a pass/fail decision against thresholds calibrated in `docs/results/phase-1.md`, and reason codes (`transcript_mismatch`, `speaker_mismatch`, `too_short`, `no_speech`).
+3. The service returns a normalized transcript match score (1 − word error rate against the expected phrase, after lower-casing and removing punctuation, accents and contractions), the ECAPA cosine similarity between clip and reference, a pass/fail decision against thresholds calibrated in `docs/results/phase-1.md`, and reason codes (`transcript_mismatch`, `speaker_mismatch`, `too_short`, `no_speech`).
 4. On pass, the voice records `consent_tier='verified'`, `consent_verified_at`, both scores, the clip's object key, and **`consent_reference_recording_id`** — the exact original recording the voice was compared with.
 
 **Binding consent to a recording.** Cloning previously used the newest original recording. Verified voices now clone from `consent_reference_recording_id`. Replacing the voice sample (`/reference`) downgrades the voice to `attested` and clears the binding, so a verification of clip A can never authorize cloning clip B.
+
+**Existing clones.** If the voice already has a provider clone made from a different recording than the one consent was checked against, verification deletes that clone (and its localized variants) so the next keepsake is cloned from the verified sample.
 
 **Evidence and deletion.** Consent clips live under `<owner>/consent/<id>` in the private bucket and are deleted with the voice, the bound recording, or the account. Challenge rows are deleted with the voice and account.
 
