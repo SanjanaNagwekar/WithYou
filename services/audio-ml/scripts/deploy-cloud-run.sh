@@ -7,6 +7,8 @@
 # Needs only the gcloud CLI (Cloud Build builds the Dockerfile remotely; no local Docker).
 # INVOKER_SA is the service account whose key the Worker holds (AUDIO_ML_SERVICE_ACCOUNT_JSON,
 # or the Translation account if you reuse it). It receives roles/run.invoker on this service only.
+# BUILD_SA (optional) is a dedicated Cloud Build account holding only roles/run.builder; new
+# projects' default build account lacks the permissions a source deploy needs.
 set -euo pipefail
 
 : "${PROJECT_ID:?set PROJECT_ID}"
@@ -14,6 +16,10 @@ set -euo pipefail
 REGION="${REGION:-us-central1}"
 SERVICE="${SERVICE:-withyou-audio-ml}"
 SOURCE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+BUILD_ARGS=()
+if [[ -n "${BUILD_SA:-}" ]]; then
+  BUILD_ARGS=(--build-service-account "projects/${PROJECT_ID}/serviceAccounts/${BUILD_SA}")
+fi
 
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   --project "$PROJECT_ID"
@@ -21,7 +27,7 @@ gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregi
 gcloud run deploy "$SERVICE" \
   --project "$PROJECT_ID" \
   --region "$REGION" \
-  --source "$SOURCE_DIR" \
+  --source "$SOURCE_DIR" ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"} \
   --no-allow-unauthenticated \
   --ingress all \
   --cpu 2 --memory 4Gi --cpu-boost \
