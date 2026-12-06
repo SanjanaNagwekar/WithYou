@@ -31,7 +31,7 @@
     "statement_without_random_words_score": 0.75
   },
   "combined_genuine_reject_rate": 0.0475,
-  "asr_seconds_per_trial_median": 1.237,
+  "asr_seconds_per_trial_median": 1.378,
   "private_benchmark_speakers": {
     "available": true,
     "speakers": 4,
@@ -43,5 +43,5 @@
     "impostor_max": 0.272
   },
   "machine": "arm64 Darwin (local CPU, not Cloud Run)",
-  "runtime_seconds": 621.5
+  "runtime_seconds": 36058.4
 }
