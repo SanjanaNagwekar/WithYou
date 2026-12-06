@@ -1,6 +1,6 @@
 # Phase 1 results: consent, watermarking and message safety
 
-These are the measured results for the trust and safety controls described in [SAFETY.md](../SAFETY.md). Sections 1–3 come from scripts in `evals/` whose raw output is committed next to them, so anyone with the same data can reproduce them; their timings were measured on a local Apple Silicon CPU (arm64 macOS). Section 4 is a spot check of the deployed Cloud Run service.
+These are the measured results for the trust and safety controls described in [SAFETY.md](../SAFETY.md). Sections 1–3 come from scripts in `evals/` whose raw output is committed next to them, so anyone with the same data can reproduce them; their timings were measured on a local Apple Silicon CPU (arm64 macOS). Section 4 is a spot check of the deployed Cloud Run service. Sections 1 and 2 were re-run after upgrading the service to torch 2.13: every accuracy figure was identical to the torch 2.11 run; only the local timings changed.
 
 | Control | Result |
 | --- | --- |
@@ -51,7 +51,7 @@ At 0.30 the check accepted 1 impostor in 40, which is why the service default is
 | **Replayed recordings accepted** | **0%** (highest replay score 0.189) |
 | Score for the fixed statement read without the random words | 0.75, so rejected |
 | Genuine attempts rejected by either check | 4.75% |
-| Transcription time per trial (median, local CPU) | 1.24 s |
+| Transcription time per trial (median, local CPU) | 1.38 s |
 
 The last row but one shows that a recording of just the fixed consent statement fails. The four random words are what make each phrase unique.
 
@@ -77,7 +77,7 @@ The test set is 200 LibriSpeech test-clean utterances: 40 speakers, 1,677 s of a
 - **Transformations and scoring.** Each transformation below was then applied. A clip counts as detected when the detector's probability is at least 0.5.
 - **False positives.** These were measured on the same 200 clips with no watermark.
 
-Embedding took 0.21 s per clip (median), and the lowest detection score straight after embedding was 0.9992.
+Embedding took 0.33 s per clip (median), and the lowest detection score straight after embedding was 0.9992.
 
 | Transformation | Detected | WithYou tag read | Exact 16-bit payload | False positives |
 | --- | --- | --- | --- | --- |
@@ -169,7 +169,7 @@ The service is deployed to Cloud Run in us-central1 (2 vCPU, 4 GiB, scales to ze
 | Warm detect latency, 4 s clip | 4.0–4.2 s |
 | Real-model test suite inside the deployed image | 36 passed |
 
-Warm latency is far above the 0.21 s local embed median. Detection runs 16 offset decodings, and the service has two vCPUs instead of a laptop's cores. Profiling this is a follow-up; a keepsake still finishes within the request timeout.
+Warm latency is far above the 0.33 s local embed median. Detection runs 16 offset decodings, and the service has two vCPUs instead of a laptop's cores. Profiling this is a follow-up; a keepsake still finishes within the request timeout.
 
 ## Limitations
 

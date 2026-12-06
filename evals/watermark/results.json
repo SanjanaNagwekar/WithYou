@@ -5,7 +5,7 @@
   "total_seconds": 1677.0,
   "model": "audioseal-0.2.1/wm_16bits",
   "detection_threshold": 0.5,
-  "embed_seconds_median": 0.206,
+  "embed_seconds_median": 0.332,
   "embed_detection_score_min": 0.9992,
   "rows": [
     {
@@ -120,5 +120,5 @@
     }
   ],
   "machine": "arm64 Darwin (local CPU, not Cloud Run)",
-  "runtime_seconds": 90661.7
+  "runtime_seconds": 40947.9
 }
