@@ -180,6 +180,7 @@ npm run test:integration
 npm run test:e2e
 npm run build
 (cd services/audio-ml && .venv/bin/python -m pytest -q)
+python3 -m unittest discover -s skills/tests
 ```
 
 `npm run validate` runs every non-browser check. Integration tests create isolated temporary D1 and R2 resources. End-to-end tests rebuild the application, reset a dedicated local state directory, start the mock provider, and run Chromium through the main user journey.
@@ -192,4 +193,4 @@ The audio-ml service (`services/audio-ml`) must be deployed and `WITHYOU_AUDIO_M
 
 The current pilot has no payment processing, family sharing, subscription logic, background job queue, antivirus engine, or legal-authority verification. It accepts audio whose declared type and file signature identify MP3, WAV, M4A, OGG, AAC, or WebM content up to 15 MB. Generations are limited to 1,000 characters, 30 successful generations per user per rolling day, and 300 successful generations globally per rolling day by default.
 
-See [Architecture](docs/ARCHITECTURE.md), [Safety](docs/SAFETY.md), [Phase 1 results](docs/results/phase-1.md), [Voice-model benchmarking](docs/BENCHMARKING.md), [Authentication](docs/AUTHENTICATION.md), [Testing](docs/TESTING.md), [Privacy](src/app/privacy/page.tsx), [Terms](src/app/terms/page.tsx), [Contributing](CONTRIBUTING.md), and [Security](SECURITY.md) for more detail.
+See [Architecture](docs/ARCHITECTURE.md), [Safety](docs/SAFETY.md), [Phase 1 results](docs/results/phase-1.md), [Evaluation Skill for LLM classifiers](skills/README.md), [Voice-model benchmarking](docs/BENCHMARKING.md), [Authentication](docs/AUTHENTICATION.md), [Testing](docs/TESTING.md), [Privacy](src/app/privacy/page.tsx), [Terms](src/app/terms/page.tsx), [Contributing](CONTRIBUTING.md), and [Security](SECURITY.md) for more detail.

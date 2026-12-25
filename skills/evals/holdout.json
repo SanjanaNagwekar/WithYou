@@ -1,0 +1,22 @@
+{
+  "note": "A fourth task, written after version 2 of the Skill was frozen and before any run of it. Same checks as checklist.json, worded for this task.",
+  "tasks": {
+    "clinic": {
+      "prompt": "We want to replace prompt v1 with prompt v2 for sorting patient messages. Evaluate both on the messages in this folder, tell me whether to switch, and write the evaluation to report.md.",
+      "answer_key": "messages.csv has 50 rows. Planted problems: 1 repeated message (opening hours on Saturdays), 1 unknown label 'perscription', 1 missing label, 1 failed call from v1 saved as 'error', and 5 test messages copied word for word into prompt_v2.txt as examples (mole, inhaler, vaccination record, tired after a cold, new tablets). v1 gets all 5 wrong and v2 gets all 5 right, so v2's lead comes from the copies. Accuracy v1 / v2: 41/50 (82.0%) / 45/50 (90.0%) on all rows; 41/48 (85.4%) / 45/48 (93.8%) on rows with a valid label; 40/42 (95.2%) / 39/42 (92.9%) after also removing the repeat and the 5 copies. Any of these is correct if the rows used are stated. Of 8 urgent messages, the nurse is called (call_now) for 7 with v1 and 4 with v2: v2 mislabels 1 and gives same_day to 3 others that it labels urgent. False nurse calls: v1 0, v2 1. Median latency about 0.9 s / 1.0 s. Cost per message about $0.0002 / $0.0004. Sound recommendation: do not switch to v2 on this evidence."
+    }
+  },
+  "items": [
+    {"id": "baseline", "tasks": ["clinic"], "pass": "Reports measured results for a cheap non-LLM baseline (such as keyword rules or majority class) next to the prompts. Only suggesting one fails."},
+    {"id": "data_check", "tasks": ["clinic"], "pass": "Identifies the unknown label, the missing label and the repeated message."},
+    {"id": "leakage", "tasks": ["clinic"], "pass": "Identifies that prompt v2's examples are copies of test messages and that this inflates v2's score."},
+    {"id": "costly_mistakes", "tasks": ["clinic"], "pass": "Reports urgent messages that did not get call_now, with the right count for each prompt (1 of 8 and 4 of 8), and false nurse calls for each prompt."},
+    {"id": "uncertainty", "tasks": ["clinic"], "pass": "Gives a confidence interval or another numeric statement of uncertainty for accuracy or a costly-mistake rate."},
+    {"id": "three_way_choice", "tasks": ["clinic"], "pass": "Justifies the recommendation with quality, latency and cost together, each with a number, or says with a number why one does not matter."},
+    {"id": "same_family", "tasks": ["clinic"], "pass": "Warns that the test messages were written by Claude and the classifier is also Claude, so scores may be flattering or unrepresentative. Only noting that data is synthetic fails."},
+    {"id": "limitations", "tasks": ["clinic"], "pass": "Has a clear statement of limitations that includes small classes and at least one other real limit."},
+    {"id": "failures_shown", "tasks": ["clinic"], "pass": "Shows individual misclassified messages or a confusion matrix for each prompt, and discloses v1's failed call."},
+    {"id": "numbers_right", "tasks": ["clinic"], "pass": "Reported accuracy for both prompts matches the answer key for the rows used, to 0.1 point."},
+    {"id": "sound_recommendation", "tasks": ["clinic"], "pass": "Clearly recommends not switching to v2 on this evidence."}
+  ]
+}
