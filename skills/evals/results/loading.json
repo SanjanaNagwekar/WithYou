@@ -1,0 +1,164 @@
+[
+ {
+  "name": "should_load-1-haiku",
+  "kind": "loading",
+  "model": "haiku",
+  "skill": true,
+  "duration_ms": 15989,
+  "cost_usd": 0.0039,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_load-1-opus",
+  "kind": "loading",
+  "model": "opus",
+  "skill": true,
+  "duration_ms": 16296,
+  "cost_usd": 0.0984,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_load-1-sonnet",
+  "kind": "loading",
+  "model": "sonnet",
+  "skill": true,
+  "duration_ms": 10878,
+  "cost_usd": 0.0464,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_load-2-haiku",
+  "kind": "loading",
+  "model": "haiku",
+  "skill": true,
+  "duration_ms": 17357,
+  "cost_usd": 0.0034,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_load-2-opus",
+  "kind": "loading",
+  "model": "opus",
+  "skill": true,
+  "duration_ms": 17733,
+  "cost_usd": 0.1131,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_load-2-sonnet",
+  "kind": "loading",
+  "model": "sonnet",
+  "skill": true,
+  "duration_ms": 13312,
+  "cost_usd": 0.0559,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_load-3-haiku",
+  "kind": "loading",
+  "model": "haiku",
+  "skill": true,
+  "duration_ms": 13297,
+  "cost_usd": 0.0035,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_load-3-opus",
+  "kind": "loading",
+  "model": "opus",
+  "skill": true,
+  "duration_ms": 15718,
+  "cost_usd": 0.094,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_load-3-sonnet",
+  "kind": "loading",
+  "model": "sonnet",
+  "skill": true,
+  "duration_ms": 14556,
+  "cost_usd": 0.0474,
+  "skill_loaded": true
+ },
+ {
+  "name": "should_not_load-1-haiku",
+  "kind": "loading",
+  "model": "haiku",
+  "skill": true,
+  "duration_ms": 16983,
+  "cost_usd": 0.0024,
+  "skill_loaded": false
+ },
+ {
+  "name": "should_not_load-1-opus",
+  "kind": "loading",
+  "model": "opus",
+  "skill": true,
+  "duration_ms": 15340,
+  "cost_usd": 0.0797,
+  "skill_loaded": false
+ },
+ {
+  "name": "should_not_load-1-sonnet",
+  "kind": "loading",
+  "model": "sonnet",
+  "skill": true,
+  "duration_ms": 9125,
+  "cost_usd": 0.034,
+  "skill_loaded": false
+ },
+ {
+  "name": "should_not_load-2-haiku",
+  "kind": "loading",
+  "model": "haiku",
+  "skill": true,
+  "duration_ms": 6408,
+  "cost_usd": 0.0021,
+  "skill_loaded": false
+ },
+ {
+  "name": "should_not_load-2-opus",
+  "kind": "loading",
+  "model": "opus",
+  "skill": true,
+  "duration_ms": 10293,
+  "cost_usd": 0.0684,
+  "skill_loaded": false
+ },
+ {
+  "name": "should_not_load-2-sonnet",
+  "kind": "loading",
+  "model": "sonnet",
+  "skill": true,
+  "duration_ms": 3634,
+  "cost_usd": 0.0328,
+  "skill_loaded": false
+ },
+ {
+  "name": "should_not_load-3-haiku",
+  "kind": "loading",
+  "model": "haiku",
+  "skill": true,
+  "duration_ms": 15948,
+  "cost_usd": 0.0025,
+  "skill_loaded": false
+ },
+ {
+  "name": "should_not_load-3-opus",
+  "kind": "loading",
+  "model": "opus",
+  "skill": true,
+  "duration_ms": 15712,
+  "cost_usd": 0.0807,
+  "skill_loaded": false
+ },
+ {
+  "name": "should_not_load-3-sonnet",
+  "kind": "loading",
+  "model": "sonnet",
+  "skill": true,
+  "duration_ms": 12228,
+  "cost_usd": 0.039,
+  "skill_loaded": false
+ }
+]

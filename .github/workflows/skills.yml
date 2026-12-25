@@ -1,0 +1,27 @@
+name: skills
+
+on:
+  push:
+    branches: [main]
+    paths: ['skills/**', 'evals/safety/**', '.github/workflows/skills.yml']
+  pull_request:
+    paths: ['skills/**', 'evals/safety/**', '.github/workflows/skills.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # ubuntu-latest no longer offers Python 3.9.
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      # Nothing to install: the scripts and their tests use only the standard library.
+      # One test checks that score.py still reproduces the published WithYou results.
+      - run: python -m unittest discover -s skills/tests -v

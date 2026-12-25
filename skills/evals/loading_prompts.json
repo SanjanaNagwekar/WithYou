@@ -1,0 +1,13 @@
+{
+  "note": "Written before any loading test. Each prompt goes to a fresh session. The Skill should load for the first group and stay out of the second, which includes near misses that also mention classifiers or evaluation.",
+  "should_load": [
+    "I have 300 labelled emails and want to know if Haiku is good enough to sort them into sales, support and spam. How should I test that?",
+    "How do I build a good test set for an LLM that flags toxic comments?",
+    "We changed the prompt of our intent detection model. How can I tell if the new one is really better than the old one?"
+  ],
+  "should_not_load": [
+    "Write a regular expression that matches UK postcodes.",
+    "Our ticket classifier service returns a 500 error when the request body is empty. What is the usual fix in Express?",
+    "How should I evaluate the quality of summaries that an LLM writes for news articles?"
+  ]
+}
